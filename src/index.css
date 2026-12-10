@@ -87,3 +87,4 @@ html.dark .recharts-cartesian-grid line { stroke: #2b3856; }
 html.dark .recharts-cartesian-axis-tick-value { fill: #9ba7c0; }
 html.dark .recharts-tooltip-cursor { fill: #202b47; stroke: #3b4a6b; }
 html.dark .recharts-legend-item-text span { color: #b5bfd4 !important; }
+html.dark .recharts-default-legend .recharts-legend-item-text, html.dark .recharts-legend-item-text span { color: #b5bfd4 !important; }
