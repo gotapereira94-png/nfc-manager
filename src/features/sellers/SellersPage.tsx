@@ -47,7 +47,7 @@ export function SellersPage() {
                   <tr key={p.id}>
                     <Td className="font-medium">{p.full_name}{p.id === me?.id && <span className="ml-1 text-xs text-slate-400">(você)</span>}</Td>
                     <Td className="text-slate-600">{p.phone || '—'}</Td>
-                    <Td>{p.role === 'admin' ? <Badge tone="brand">Administrador</Badge> : <Badge>Vendedor</Badge>}</Td>
+                    <Td>{p.role === 'admin' ? <Badge tone="brand">Administrador</Badge> : <Badge>Sócio-operador</Badge>}</Td>
                     <Td>{p.active ? <Badge tone="green">Ativo</Badge> : <Badge tone="red">Inativo</Badge>}</Td>
                     <Td>{dateOnly(p.created_at)}</Td>
                     <Td className="whitespace-nowrap text-right">
@@ -125,7 +125,7 @@ function EditModal({ user, isSelf, onClose }: { user: Profile; isSelf: boolean; 
         <div className="grid grid-cols-2 gap-4">
           <Field label="Perfil">
             <Select value={f.role} disabled={isSelf} onChange={(e) => setF({ ...f, role: e.target.value as UserRole })}>
-              <option value="vendedor">Vendedor</option><option value="admin">Administrador</option>
+              <option value="vendedor">Sócio-operador</option><option value="admin">Administrador</option>
             </Select>
           </Field>
           <Field label="Status">
