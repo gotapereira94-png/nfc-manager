@@ -68,7 +68,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={`Olá, ${profile?.full_name?.split(' ')[0] ?? ''}`} subtitle="Visão geral da operação, atualizada automaticamente a cada venda e movimentação." actions={<PeriodPicker {...period} />} />
+      <PageHeader eyebrow={todayLabel()} title={`${greeting()}, ${profile?.full_name?.split(' ')[0] ?? ''}`} subtitle="Como a operação está e o que mudou desde a última venda." actions={<PeriodPicker {...period} />} />
       {q.isLoading ? <FullPageSpinner /> : q.error ? <ErrorBox error={errorMessage(q.error)} /> : q.data && (() => {
         const d = q.data
         const p = d.period
@@ -76,10 +76,10 @@ export function DashboardPage() {
           <div className="space-y-4">
             <SectionTitle>Resultado do período</SectionTitle>
             <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <StatCard label="Faturamento" icon={<TrendingUp />} accent="blue" value={money(p.revenue)} hint={`${int(p.sales_count)} vendas · ${int(p.units_sold)} un.`} tone="brand" />
-              <StatCard label="Lucro bruto" icon={<HandCoins />} accent="green" value={money(p.gross_profit)} hint={`CPV ${money(p.cogs)}`} tone="positive" />
-              <StatCard label="Lucro líquido est." icon={<Wallet />} accent="green" value={money(p.net_profit)} hint={`Taxas ${money(p.fees)} · despesas ${money(p.expenses)}`} tone={(p.net_profit ?? 0) < 0 ? 'negative' : 'positive'} />
-              <StatCard label="Recebido no período" icon={<Banknote />} accent="navy" value={money(p.received)} hint="Somente pagamentos confirmados" />
+              <StatCard solid label="Faturamento" icon={<TrendingUp />} accent="blue" value={money(p.revenue)} hint={`${int(p.sales_count)} vendas · ${int(p.units_sold)} un.`} tone="brand" />
+              <StatCard solid label="Lucro bruto" icon={<HandCoins />} accent="navy" value={money(p.gross_profit)} hint={`CPV ${money(p.cogs)}`} tone="positive" />
+              <StatCard solid label="Lucro líquido est." icon={<Wallet />} accent={(p.net_profit ?? 0) < 0 ? 'red' : 'green'} value={money(p.net_profit)} hint={`Taxas ${money(p.fees)} · despesas ${money(p.expenses)}`} tone={(p.net_profit ?? 0) < 0 ? 'negative' : 'positive'} />
+              <StatCard solid label="Recebido no período" icon={<Banknote />} accent="yellow" value={money(p.received)} hint="Somente pagamentos confirmados" />
               <StatCard label="A receber (total)" icon={<Clock />} accent="yellow" value={money(d.pending_total)} hint="Vendas pendentes/parciais" tone={d.pending_total > 0 ? 'warning' : 'default'} />
             </section>
 
@@ -101,7 +101,7 @@ export function DashboardPage() {
 
             <Card>
               <CardHeader title="Faturamento e lucro bruto por mês" subtitle="Últimos 12 meses · vendas ativas, em R$"
-                action={<button className="text-xs font-medium text-brand-700 hover:underline" onClick={() => setShowTable((s) => !s)}>{showTable ? 'Ver gráfico' : 'Ver tabela'}</button>} />
+                action={<button className="whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-white hover:text-navy" onClick={() => setShowTable((s) => !s)}>{showTable ? 'Ver gráfico' : 'Ver tabela'}</button>} />
               <div className="p-4">
                 {year.isLoading ? <FullPageSpinner /> : showTable ? (
                   <Table className="max-h-64 overflow-y-auto">
@@ -114,15 +114,15 @@ export function DashboardPage() {
 
             <div className="grid gap-5 lg:grid-cols-2">
               <Card>
-                <CardHeader title="Onde está o estoque" subtitle="Com cada pessoa, em % das unidades" action={<Link to="/estoque-vendedores" className="text-xs font-medium text-brand-700 hover:underline">Estoque por vendedor</Link>} />
+                <CardHeader title="Onde está o estoque" subtitle="Com cada pessoa, em % das unidades" action={<Link to="/estoque-vendedores" className="whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-white hover:text-navy">Estoque por vendedor</Link>} />
                 <div className="p-4">
-                  {stockShare.isLoading ? <FullPageSpinner /> : share.some((x) => x.value > 0) ? <ShareDonut data={share} /> : <EmptyState title="Sem estoque" />}
+                  {stockShare.isLoading ? <FullPageSpinner /> : share.some((x) => x.value > 0) ? <ShareDonut data={share} /> : <EmptyState art="stock" title="Sem estoque" />}
                 </div>
               </Card>
               <Card>
-                <CardHeader title="Melhores vendedores" subtitle="Faturamento no período" action={<Link to="/ranking" className="text-xs font-medium text-brand-700 hover:underline">Ver ranking</Link>} />
+                <CardHeader title="Melhores vendedores" subtitle="Faturamento no período" action={<Link to="/ranking" className="whitespace-nowrap rounded-full border border-line px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-white hover:text-navy">Ver ranking</Link>} />
                 <div className="p-4">
-                  {d.top_sellers.length ? <HorizontalBars data={d.top_sellers.map((s) => ({ name: s.name, value: s.revenue }))} /> : <EmptyState title="Sem vendas no período" />}
+                  {d.top_sellers.length ? <HorizontalBars data={d.top_sellers.map((s) => ({ name: s.name, value: s.revenue }))} /> : <EmptyState art="sales" title="Sem vendas no período" />}
                 </div>
               </Card>
             </div>
@@ -135,5 +135,13 @@ export function DashboardPage() {
 
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="pt-2 text-sm font-bold text-navy first:pt-0">{children}</h2>
+  return <h2 className="pt-4 text-[11px] font-medium uppercase tracking-[0.1em] text-slate-500 first:pt-0">{children}</h2>
+}
+
+function greeting() {
+  const h = new Date().getHours()
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
+}
+function todayLabel() {
+  return new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
 }

@@ -77,13 +77,13 @@ export function PerformancePage() {
                     </li>
                   ))}
                 </ul>
-              ) : <EmptyState title="Sem vendas no período" />}
+              ) : <EmptyState art="sales" title="Sem vendas no período" />}
             </Card>
           </div>
 
           <Card>
             <CardHeader title="Histórico de vendas" subtitle="No período selecionado" />
-            {sales.isLoading ? <FullPageSpinner /> : !sales.data?.length ? <EmptyState title="Nenhuma venda no período" /> : (
+            {sales.isLoading ? <FullPageSpinner /> : !sales.data?.length ? <EmptyState art="sales" title="Nenhuma venda no período" /> : (
               <Table>
                 <thead><tr><Th>#</Th><Th>Data/hora</Th><Th>Cliente</Th><Th>Forma</Th><Th className="text-right">Total</Th><Th>Pagamento</Th><Th>Status</Th></tr></thead>
                 <tbody>

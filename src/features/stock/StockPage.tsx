@@ -29,7 +29,7 @@ function SellerStock() {
         <div className="border-b border-slate-100 p-4">
           <Input placeholder="Buscar produto" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        {products.isLoading ? <FullPageSpinner /> : rows.length === 0 ? <EmptyState title="Nenhum produto disponível" /> : (
+        {products.isLoading ? <FullPageSpinner /> : rows.length === 0 ? <EmptyState art="stock" title="Nenhum produto disponível" /> : (
           <ul className="divide-y divide-slate-100">
             {rows.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
@@ -124,7 +124,7 @@ function Balances() {
           </label>
         </div>
         {products.isLoading ? <FullPageSpinner /> : rows.length === 0 ? (
-          <EmptyState title="Nenhum produto" description="Cadastre produtos e lance o inventário inicial para ver os saldos." />
+          <EmptyState art="stock" title="Nenhum produto" description="Cadastre produtos e lance o inventário inicial para ver os saldos." />
         ) : (
           <Table>
             <thead><tr><Th>Produto</Th><Th>SKU</Th><Th className="text-right">Total</Th><Th className="text-right">Escritório</Th>

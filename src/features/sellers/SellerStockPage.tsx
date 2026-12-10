@@ -45,7 +45,7 @@ function MySellerStock() {
             <StatCard label="Vendidas" value={`${int(rows.reduce((s, r) => s + r.vendido, 0))} un.`} accent="green" />
           </div>
           <Card>
-            {rows.length === 0 ? <EmptyState title="Nenhuma unidade com você" description="Quando o administrador registrar uma entrega, ela aparece aqui." /> : (
+            {rows.length === 0 ? <EmptyState art="stock" title="Nenhuma unidade com você" description="Quando o administrador registrar uma entrega, ela aparece aqui." /> : (
               <BalanceTable rows={rows} />
             )}
           </Card>
