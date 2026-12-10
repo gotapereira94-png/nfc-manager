@@ -95,7 +95,7 @@ export function ShareDonut({ data, unit = 'un.' }: { data: { name: string; value
   const colored = rows.map((d) => ({ ...d, color: d.color ?? DONUT_COLORS[k++ % DONUT_COLORS.length] }))
   const pct = (v: number) => total ? `${((v / total) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '0%'
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row">
+    <div className="flex flex-col items-center gap-4">
       <div className="relative h-[210px] w-[210px] shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
