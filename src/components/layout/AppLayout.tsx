@@ -164,7 +164,7 @@ function UserBox() {
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-navy">{profile?.full_name}</p>
-        <p className="text-xs text-slate-500">{profile?.role === 'admin' ? 'Administrador' : 'Vendedor'}</p>
+        <p className="text-xs text-slate-500">{profile?.role === 'admin' ? 'Administrador' : 'Sócio-operador'}</p>
       </div>
       <button onClick={() => void signOut()} className="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-coral" title="Sair" aria-label="Sair">
         <LogOut className="size-4" />
