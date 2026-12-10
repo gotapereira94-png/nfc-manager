@@ -6,7 +6,7 @@ export type SaleStatus = 'ativa' | 'cancelada'
 export type MovementType =
   | 'inventario_inicial' | 'entrada' | 'saida' | 'venda' | 'cancelamento_venda' | 'ajuste' | 'perda' | 'avaria'
 
-export const PAYMENT_METHODS: PaymentMethod[] = ['pix', 'dinheiro', 'cartao_credito', 'cartao_debito', 'outros']
+export const PAYMENT_METHODS: PaymentMethod[] = ['pix', 'dinheiro']
 
 export interface Profile {
   id: string
