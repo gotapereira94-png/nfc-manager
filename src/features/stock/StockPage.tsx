@@ -75,6 +75,22 @@ function Balances() {
   const [search, setSearch] = useState('')
   const [onlyLow, setOnlyLow] = useState(false)
   const [action, setAction] = useState<{ product: Product; mode: 'entrada' | 'saida' | 'ajuste' } | null>(null)
+  // Quanto de cada produto está com cada vendedor (tela Estoque por vendedor)
+  const sellerStock = useQuery({
+    queryKey: ['seller_stock'],
+    queryFn: () => rpc<{ seller_id: string; seller_name: string; product_id: string; em_maos: number }[]>('seller_stock_balances'),
+  })
+  const { sellers, inHand } = useMemo(() => {
+    const names = new Map<string, string>()
+    const hand = new Map<string, Map<string, number>>()
+    for (const r of sellerStock.data ?? []) {
+      names.set(r.seller_id, r.seller_name)
+      if (!hand.has(r.product_id)) hand.set(r.product_id, new Map())
+      hand.get(r.product_id)!.set(r.seller_id, Math.max(r.em_maos, 0))
+    }
+    return { sellers: [...names.entries()].map(([id, name]) => ({ id, name })), inHand: hand }
+  }, [sellerStock.data])
+  const withSellers = (productId: string) => [...(inHand.get(productId)?.values() ?? [])].reduce((t, n) => t + n, 0)
 
   const list = products.data ?? []
   const totals = useMemo(() => list.reduce((acc, p) => {
@@ -111,7 +127,9 @@ function Balances() {
           <EmptyState title="Nenhum produto" description="Cadastre produtos e lance o inventário inicial para ver os saldos." />
         ) : (
           <Table>
-            <thead><tr><Th>Produto</Th><Th>SKU</Th><Th className="text-right">Saldo</Th><Th className="text-right">Mínimo</Th><Th className="text-right">Valor (custo)</Th><Th className="text-right">Ações</Th></tr></thead>
+            <thead><tr><Th>Produto</Th><Th>SKU</Th><Th className="text-right">Total</Th><Th className="text-right">Escritório</Th>
+              {sellers.map((v) => <Th key={v.id} className="text-right">{v.name.split(" ")[0]}</Th>)}
+              <Th className="text-right">Mínimo</Th><Th className="text-right">Valor (custo)</Th><Th className="text-right">Ações</Th></tr></thead>
             <tbody>
               {rows.map((p) => {
                 const low = p.stock_qty <= p.min_stock
@@ -123,6 +141,11 @@ function Balances() {
                       <span className={cn('font-semibold', low && 'text-amber-600')}>{int(p.stock_qty)}</span>
                       {low && <Badge tone="amber">{p.stock_qty === 0 ? 'Zerado' : 'Baixo'}</Badge>}
                     </Td>
+                    <Td className="tabular text-right font-medium">{int(Math.max(p.stock_qty - withSellers(p.id), 0))}</Td>
+                    {sellers.map((v) => {
+                      const n = inHand.get(p.id)?.get(v.id) ?? 0
+                      return <Td key={v.id} className={cn('tabular text-right', n > 0 ? 'font-medium text-brand-700' : 'text-slate-400')}>{int(n)}</Td>
+                    })}
                     <Td className="tabular text-right">{p.min_stock}</Td>
                     <Td className="tabular text-right">{money(p.stock_qty * (costs.data?.get(p.id) ?? 0))}</Td>
                     <Td className="text-right whitespace-nowrap">
