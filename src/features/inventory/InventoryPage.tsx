@@ -149,7 +149,7 @@ function CountEditor({ countId, onBack }: { countId: string; onBack: () => void 
       <Card>
         <CardHeader title={`${counted.length} de ${list.length} produtos contados`}
           subtitle={editable ? 'Digite a quantidade física contada. Deixe em branco os produtos que não foram contados — eles não serão alterados.' : `Status: ${count.status}`} />
-        {list.length === 0 ? <EmptyState title="Nenhum produto ativo" description="Cadastre os produtos antes de fazer o inventário." /> : (
+        {list.length === 0 ? <EmptyState art="stock" title="Nenhum produto ativo" description="Cadastre os produtos antes de fazer o inventário." /> : (
           <Table>
             <thead><tr><Th>Produto</Th><Th>SKU</Th><Th className="text-right">Saldo no sistema</Th><Th className="text-right">Contado</Th><Th className="text-right">Diferença</Th></tr></thead>
             <tbody>

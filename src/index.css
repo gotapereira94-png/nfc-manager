@@ -1,8 +1,9 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Identidade STARTAP: azul-marinho da marca + azul, vermelho, amarelo e verde da estrela */
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "General Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --color-brand-50: #eef4ff;
   --color-brand-100: #dce8fe;
   --color-brand-200: #b8d1fc;
@@ -15,15 +16,22 @@
   --color-sun: #f5a700;
   --color-leaf: #1e9e3a;
   --color-coral: #e63323;
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 6px 20px -10px rgb(16 24 40 / 0.12);
+  /* Superfícies (estilo painel: fundo cinza-azulado, painéis claros, tinta marinho) */
+  --color-canvas: #e7ebf0;
+  --color-surface: #f6f8fa;
+  --color-line: #dde3ea;
+  --color-ink: #0e1a3a;
+  --color-ink-fg: #ffffff;
+  --color-rail: #0e1a3a;
+  --radius-panel: 1.5rem;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 1px 2px rgb(14 26 58 / 0.04);
 }
 
 html, body, #root { height: 100%; }
 body {
-  @apply bg-[#f4f6fb] text-slate-700 antialiased;
-  background-image: radial-gradient(1200px 500px at 100% -10%, rgb(26 110 232 / 0.06), transparent 60%);
-  background-attachment: fixed;
+  @apply bg-canvas text-slate-700 antialiased;
 }
+h1, h2, h3 { letter-spacing: -0.02em; }
 .tabular { font-variant-numeric: tabular-nums; }
 .brand-stripe { background: linear-gradient(90deg, #e63323 0 25%, #f5a700 25% 50%, #1e9e3a 50% 75%, #1a6ee8 75% 100%); }
 ::selection { background: #dce8fe; }
@@ -67,10 +75,16 @@ html.dark {
   --color-sky-700: #7dd3fc;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.6);
 }
-html.dark body {
-  background-color: #0b1120;
-  background-image: radial-gradient(1200px 500px at 100% -10%, rgb(26 110 232 / 0.12), transparent 60%);
+html.dark {
+  --color-canvas: #0b1120;
+  --color-surface: #131b2e;
+  --color-line: #243049;
+  --color-ink: #eef2fa;
+  --color-ink-fg: #0b1120;
+  --color-rail: #131b2e;
 }
+html.dark body { background-color: var(--color-canvas); }
+html.dark .text-ink-fg { color: var(--color-ink-fg); }
 html.dark ::selection { background: #1d3566; }
 /* Textos que precisam continuar brancos ou azuis legíveis */
 html.dark .text-white { color: #fff; }

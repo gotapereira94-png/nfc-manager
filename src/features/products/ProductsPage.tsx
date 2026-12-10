@@ -51,7 +51,7 @@ export function ProductsPage() {
         </div>
         {products.isLoading ? <FullPageSpinner /> : products.error ? <div className="p-4"><ErrorBox error={errorMessage(products.error)} /></div> :
           rows.length === 0 ? (
-            <EmptyState title="Nenhum produto encontrado"
+            <EmptyState art="stock" title="Nenhum produto encontrado"
               description={products.data?.length ? 'Ajuste os filtros.' : 'Cadastre o primeiro modelo para começar a controlar o estoque.'}
               action={!products.data?.length && <Button onClick={() => setEditing('new')}><Plus className="size-4" /> Novo produto</Button>} />
           ) : (

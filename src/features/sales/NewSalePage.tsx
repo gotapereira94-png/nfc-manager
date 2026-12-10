@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Minus, Plus, Search, ShoppingCart, Trash2 } from 'lucide-react'
+import { Minus, Plus, Search, ShoppingCart, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/AuthProvider'
 import { rpc, useProducts } from '@/lib/api'
@@ -10,6 +10,7 @@ import { PAYMENT_METHODS, type PaymentMethod, type Product, type SaleChannel } f
 import { money, parseMoney, paymentMethodLabel } from '@/lib/format'
 import { errorMessage } from '@/lib/errors'
 import { cn } from '@/lib/utils'
+import { Lottie } from '@/components/Lottie'
 import { Button, Card, CardHeader, EmptyState, ErrorBox, Field, FullPageSpinner, Input, PageHeader, Textarea } from '@/components/ui'
 
 interface CartLine { product: Product; quantity: number; discount: string; unitPrice: string }
@@ -94,8 +95,8 @@ export function NewSalePage() {
   if (done) {
     return (
       <div className="mx-auto max-w-md pt-6 text-center">
-        <CheckCircle2 className="mx-auto size-14 text-emerald-600" />
-        <h1 className="mt-4 text-2xl font-semibold">Venda #{done.number} registrada</h1>
+        <Lottie name="nfc-ok" loop={false} label="Venda registrada" className="mx-auto h-44 w-60" />
+        <h1 className="mt-2 text-[32px] font-medium tracking-[-0.03em] text-navy">Venda #{done.number} registrada</h1>
         <p className="mt-1 text-slate-500">Total de {money(done.total)} · vendedor: {profile?.full_name}</p>
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Button size="lg" onClick={reset}><Plus className="size-4" /> Nova venda</Button>
@@ -118,7 +119,7 @@ export function NewSalePage() {
               <Input className="pl-9" placeholder="Buscar por nome, modelo ou SKU" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
           </div>
-          {products.isLoading ? <FullPageSpinner /> : available.length === 0 ? <EmptyState title="Nenhum produto encontrado" /> : (
+          {products.isLoading ? <FullPageSpinner /> : available.length === 0 ? <EmptyState art="stock" title="Nenhum produto encontrado" /> : (
             <div className="grid max-h-[28rem] gap-2 overflow-y-auto p-4 pt-2 sm:grid-cols-2">
               {available.map((p) => {
                 const inCart = cart.find((l) => l.product.id === p.id)?.quantity ?? 0
@@ -149,7 +150,7 @@ export function NewSalePage() {
           <Card>
             <CardHeader title="2. Itens" subtitle={cart.length ? `${cart.reduce((s, l) => s + l.quantity, 0)} unidade(s)` : undefined} />
             {cart.length === 0 ? (
-              <EmptyState title="Carrinho vazio" description="Selecione os produtos ao lado." />
+              <EmptyState art="nfc-tap" title="Carrinho vazio" description="Toque nos produtos ao lado para adicionar." />
             ) : (
               <ul className="divide-y divide-slate-100">
                 {lines.map((l) => (

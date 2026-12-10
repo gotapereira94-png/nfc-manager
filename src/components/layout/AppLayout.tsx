@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, Link } from 'react-router'
 import {
   LayoutDashboard, ShoppingCart, Receipt, Package, Boxes, ClipboardList, Users, Settings, LogOut, Menu, X,
@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { cn } from '@/lib/utils'
-import { LOGO_FULL, LOGO_MARK } from '@/lib/assets'
+import { LOGO_MARK, LOGO_WORDMARK } from '@/lib/assets'
 
 interface NavItem { to: string; label: string; icon: ComponentType<{ className?: string }>; end?: boolean }
 
@@ -46,31 +46,105 @@ const sellerNav: { section: string; items: NavItem[] }[] = [
   ] },
 ]
 
-function Brand({ compact }: { compact?: boolean }) {
-  return compact ? (
-    <div className="flex items-center gap-2">
-      <img src={LOGO_MARK} alt="" className="size-9" />
-      <div className="leading-tight">
-        <p className="text-sm font-extrabold tracking-tight text-navy">NFC Manager</p>
-        <p className="text-[11px] font-medium text-slate-500">STARTAP</p>
-      </div>
-    </div>
-  ) : (
-    <div className="px-2">
-      <img src={LOGO_FULL} alt="STARTAP — Conectando marcas a pessoas" className="mx-auto h-auto w-[150px]" />
-      <p className="mt-2 text-center text-[11px] font-semibold text-slate-400">NFC Manager</p>
-    </div>
+
+function useGroups() {
+  const { isAdmin } = useAuth()
+  return isAdmin ? adminNav : sellerNav
+}
+
+function matches(pathname: string, it: NavItem) {
+  return it.end ? pathname === it.to : pathname === it.to || pathname.startsWith(it.to + '/')
+}
+
+// Seção ativa: a que contém a página aberta (a mais específica ganha)
+function useActiveGroup() {
+  const groups = useGroups()
+  const { pathname } = useLocation()
+  let best: { g: (typeof groups)[number]; len: number } | null = null
+  for (const g of groups) for (const it of g.items) {
+    if (matches(pathname, it) && (!best || it.to.length > best.len)) best = { g, len: it.to.length }
+  }
+  return best?.g ?? groups[0]
+}
+
+function Brand() {
+  return (
+    <Link to="/" className="flex items-center gap-2.5">
+      <span className="flex size-10 items-center justify-center rounded-full bg-white shadow-card">
+        <img src={LOGO_MARK} alt="" className="size-7" />
+      </span>
+      <span className="leading-none">
+        <img src={LOGO_WORDMARK} alt="STARTAP" className="block h-4 w-auto dark:rounded dark:bg-[#fff] dark:px-1 dark:py-0.5 dark:box-content" />
+        <span className="mt-1 block text-[11px] font-medium text-slate-500">NFC Manager</span>
+      </span>
+    </Link>
   )
 }
 
+// Abas em pílula da seção atual (barra superior)
+function TopTabs() {
+  const group = useActiveGroup()
+  return (
+    <nav aria-label={group.section} className="flex items-center gap-1 overflow-x-auto">
+      {group.items.map((it) => (
+        <NavLink
+          key={it.to}
+          to={it.to}
+          end={it.end}
+          className={({ isActive }) => cn(
+            'whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors',
+            isActive ? 'bg-ink text-ink-fg' : 'text-slate-600 hover:bg-black/5 hover:text-navy',
+          )}
+        >
+          {it.label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+// Barra lateral escura com um ícone por página
+function Rail() {
+  const groups = useGroups()
+  return (
+    <aside className="fixed bottom-4 left-4 top-[84px] z-20 hidden w-[60px] flex-col items-center rounded-[30px] border border-transparent bg-rail py-3 text-[rgb(255_255_255/0.6)] lg:flex dark:border-line">
+      <div className="flex flex-1 flex-col items-center gap-1 overflow-y-auto">
+        {groups.map((g, gi) => (
+          <div key={g.section} className="flex flex-col items-center gap-1">
+            {gi > 0 && <span className="my-1.5 h-px w-6 bg-[rgb(255_255_255/0.12)]" />}
+            {g.items.map((it) => (
+              <NavLink
+                key={it.to}
+                to={it.to}
+                end={it.end}
+                title={it.label}
+                aria-label={it.label}
+                className={({ isActive }) => cn(
+                  'group relative flex size-10 items-center justify-center rounded-full transition-colors',
+                  isActive ? 'bg-[#fff] text-[#0e1a3a]' : 'hover:bg-[rgb(255_255_255/0.1)] hover:text-[#fff]',
+                )}
+              >
+                <it.icon className="size-[18px]" />
+                <span className="pointer-events-none absolute left-full ml-3 whitespace-nowrap rounded-full bg-[#0e1a3a] px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+                  {it.label}
+                </span>
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </div>
+    </aside>
+  )
+}
+
+// Lista completa (menu do celular)
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
-  const { isAdmin } = useAuth()
-  const groups = isAdmin ? adminNav : sellerNav
+  const groups = useGroups()
   return (
     <nav className="space-y-5">
       {groups.map((g) => (
         <div key={g.section}>
-          <p className="mb-1.5 px-3 text-[11px] font-bold text-slate-400">{g.section}</p>
+          <p className="mb-1.5 px-3 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-400">{g.section}</p>
           <ul className="space-y-0.5">
             {g.items.map((it) => (
               <li key={it.to}>
@@ -79,15 +153,12 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                   end={it.end}
                   onClick={onNavigate}
                   className={({ isActive }) => cn(
-                    'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                    isActive ? 'bg-brand-50 font-semibold text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-navy',
+                    'flex items-center gap-3 rounded-full px-3 py-2.5 text-[15px] font-medium transition-colors',
+                    isActive ? 'bg-ink text-ink-fg' : 'text-slate-600 hover:bg-black/5 hover:text-navy',
                   )}
                 >
-                  {({ isActive }) => (<>
-                    {isActive && <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-600" />}
-                    <it.icon className={cn('size-[18px] shrink-0', isActive ? 'text-brand-600' : 'text-slate-400 group-hover:text-slate-600')} />
-                    {it.label}
-                  </>)}
+                  <it.icon className="size-[18px] shrink-0 opacity-70" />
+                  {it.label}
                 </NavLink>
               </li>
             ))}
@@ -113,8 +184,8 @@ function applyTheme(t: Theme) {
   document.documentElement.classList.toggle('dark', dark)
 }
 
-// Seletor de tema: Claro, Escuro ou Automático (segue o sistema). A escolha fica salva neste navegador.
-function ThemeToggle() {
+// Botão de tema: alterna Claro → Escuro → Automático. A escolha fica salva neste navegador.
+function ThemeButton() {
   const [theme, setTheme] = useState<Theme>(readTheme)
 
   useEffect(() => {
@@ -127,48 +198,52 @@ function ThemeToggle() {
     return () => mq.removeEventListener('change', onChange)
   }, [theme])
 
-  const options: { value: Theme; label: string; icon: ComponentType<{ className?: string }> }[] = [
-    { value: 'light', label: 'Claro', icon: Sun },
-    { value: 'dark', label: 'Escuro', icon: Moon },
-    { value: 'system', label: 'Auto', icon: Monitor },
-  ]
-
+  const next: Record<Theme, Theme> = { light: 'dark', dark: 'system', system: 'light' }
+  const label = { light: 'Tema claro', dark: 'Tema escuro', system: 'Tema automático' }[theme]
+  const Icon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor
   return (
-    <div role="radiogroup" aria-label="Tema" className="mb-3 grid grid-cols-3 gap-1 rounded-xl border border-slate-200/70 bg-slate-50/80 p-1">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={theme === o.value}
-          onClick={() => setTheme(o.value)}
-          title={o.value === 'system' ? 'Automático (segue o sistema)' : o.label}
-          className={cn(
-            'flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors',
-            theme === o.value ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-700',
-          )}
-        >
-          <o.icon className="size-3.5" /> {o.label}
-        </button>
-      ))}
-    </div>
+    <IconButton onClick={() => setTheme(next[theme])} label={`${label} (clique para trocar)`}>
+      <Icon className="size-[17px]" />
+    </IconButton>
   )
 }
 
-function UserBox() {
-  const { profile, signOut } = useAuth()
+function IconButton({ children, label, onClick }: { children: ReactNode; label: string; onClick?: () => void }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-slate-200/70 bg-slate-50/80 p-3">
-      <div className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-bold text-white shadow-sm">
-        {(profile?.full_name || '?').slice(0, 1).toUpperCase()}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-navy">{profile?.full_name}</p>
-        <p className="text-xs text-slate-500">{profile?.role === 'admin' ? 'Administrador' : 'Sócio-operador'}</p>
-      </div>
-      <button onClick={() => void signOut()} className="rounded-lg p-2 text-slate-400 hover:bg-white hover:text-coral" title="Sair" aria-label="Sair">
-        <LogOut className="size-4" />
+    <button type="button" onClick={onClick} title={label} aria-label={label}
+      className="flex size-10 items-center justify-center rounded-full border border-white/70 bg-surface text-slate-600 shadow-card transition-colors hover:bg-white hover:text-navy">
+      {children}
+    </button>
+  )
+}
+
+function UserChip() {
+  const { profile, signOut } = useAuth()
+  const [open, setOpen] = useState(false)
+  const initials = (profile?.full_name || '?').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Conta"
+        className="flex size-10 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white ring-2 ring-white">
+        {initials}
       </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="fade-in absolute right-0 top-12 z-50 w-60 rounded-3xl border border-white/70 bg-surface p-2 shadow-xl">
+            <div className="px-3 py-2.5">
+              <p className="truncate text-sm font-semibold text-navy">{profile?.full_name}</p>
+              <p className="text-xs text-slate-500">{profile?.role === 'admin' ? 'Administrador' : 'Sócio-operador'}</p>
+            </div>
+            <Link to="/conta" onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-full px-3 py-2 text-sm text-slate-600 hover:bg-black/5 hover:text-navy">
+              <UserCog className="size-4" /> Minha conta
+            </Link>
+            <button onClick={() => void signOut()} className="flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-sm text-slate-600 hover:bg-rose-50 hover:text-coral">
+              <LogOut className="size-4" /> Sair
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -177,49 +252,55 @@ export function AppLayout() {
   const [open, setOpen] = useState(false)
   const location = useLocation()
   const onNewSale = location.pathname === '/vendas/nova'
+  useEffect(() => { setOpen(false) }, [location.pathname])
 
   return (
-    <div className="min-h-full lg:pl-72">
-      {/* Menu lateral (computador) */}
-      <aside className="fixed inset-y-0 left-0 hidden w-72 flex-col border-r border-slate-200/70 bg-white lg:flex">
-        <div className="brand-stripe h-1 w-full" />
-        <div className="flex flex-1 flex-col overflow-hidden px-4 pb-4 pt-6">
-          <Brand />
-          <div className="mt-6 flex-1 overflow-y-auto pr-1"><NavList /></div>
-          <ThemeToggle />
-          <UserBox />
+    <div className="min-h-full">
+      {/* Barra superior */}
+      <header className="sticky top-0 z-30 bg-canvas/85 backdrop-blur-md">
+        <div className="flex h-[72px] items-center gap-4 px-4 lg:px-6">
+          <div className="lg:w-[220px]"><Brand /></div>
+          <div className="hidden min-w-0 flex-1 justify-center lg:flex"><TopTabs /></div>
+          <div className="ml-auto flex items-center gap-2 lg:ml-0 lg:w-[220px] lg:justify-end">
+            {!onNewSale && (
+              <Link to="/vendas/nova" className="hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-4 text-sm font-medium text-ink-fg hover:bg-ink/88 xl:flex">
+                <Plus className="size-4" /> Nova venda
+              </Link>
+            )}
+            <span className="hidden sm:block"><ThemeButton /></span>
+            <span className="hidden lg:block"><UserChip /></span>
+            <button onClick={() => setOpen(true)} className="flex size-10 items-center justify-center rounded-full border border-white/70 bg-surface text-navy shadow-card lg:hidden" aria-label="Abrir menu">
+              <Menu className="size-5" />
+            </button>
+          </div>
         </div>
-      </aside>
-
-      {/* Barra superior (celular) */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/90 backdrop-blur lg:hidden">
-        <div className="brand-stripe h-1 w-full" />
-        <div className="flex h-14 items-center justify-between px-4">
-          <Brand compact />
-          <button onClick={() => setOpen(true)} className="-mr-1 rounded-xl p-2 text-navy hover:bg-slate-100" aria-label="Abrir menu"><Menu className="size-6" /></button>
-        </div>
+        {/* Abas da seção no celular */}
+        <div className="px-4 pb-3 lg:hidden"><TopTabs /></div>
       </header>
+
+      <Rail />
 
       {/* Menu deslizante (celular) */}
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-navy/40 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 right-0 flex w-[19rem] max-w-[88vw] flex-col bg-white shadow-2xl">
-            <div className="brand-stripe h-1 w-full" />
-            <div className="flex flex-1 flex-col overflow-hidden px-4 pb-4 pt-4">
+          <div className="absolute inset-0 bg-[#0e1a3a]/40 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <div className="absolute inset-y-2 right-2 flex w-[19rem] max-w-[88vw] flex-col rounded-[28px] bg-surface shadow-2xl">
+            <div className="flex flex-1 flex-col overflow-hidden p-4">
               <div className="flex items-center justify-between">
-                <Brand compact />
-                <button onClick={() => setOpen(false)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100" aria-label="Fechar menu"><X className="size-5" /></button>
+                <Brand />
+                <button onClick={() => setOpen(false)} className="flex size-9 items-center justify-center rounded-full border border-line text-slate-500" aria-label="Fechar menu"><X className="size-4" /></button>
               </div>
               <div className="mt-6 flex-1 overflow-y-auto"><NavList onNavigate={() => setOpen(false)} /></div>
-              <ThemeToggle />
-              <UserBox />
+              <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
+                <ThemeButton />
+                <MobileSignOut />
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      <main className="mx-auto max-w-7xl px-4 py-6 pb-28 sm:px-6 lg:px-10 lg:py-9 lg:pb-12">
+      <main className="mx-auto max-w-[1360px] px-4 pb-28 pt-4 sm:px-6 lg:pb-12 lg:pl-[108px] lg:pr-8 lg:pt-6">
         <Outlet />
       </main>
 
@@ -227,11 +308,20 @@ export function AppLayout() {
       {!onNewSale && (
         <Link
           to="/vendas/nova"
-          className="fixed bottom-5 right-5 z-20 flex h-14 items-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-700 px-5 font-semibold text-white shadow-xl shadow-brand-700/30 active:scale-[.98] lg:hidden"
+          className="fixed bottom-5 right-5 z-20 flex h-14 items-center gap-2 rounded-full bg-ink px-6 font-medium text-ink-fg shadow-xl shadow-black/20 active:scale-[.98] lg:hidden"
         >
           <Plus className="size-5" /> Nova venda
         </Link>
       )}
     </div>
+  )
+}
+
+function MobileSignOut() {
+  const { profile, signOut } = useAuth()
+  return (
+    <button onClick={() => void signOut()} className="flex items-center gap-2 rounded-full px-3 py-2 text-sm text-slate-600 hover:text-coral">
+      <span className="max-w-[9rem] truncate">{profile?.full_name}</span> <LogOut className="size-4" />
+    </button>
   )
 }

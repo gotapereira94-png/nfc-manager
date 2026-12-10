@@ -93,7 +93,7 @@ export function SalesListPage() {
           </Select>
         </div>
         {q.isLoading ? <FullPageSpinner /> : q.error ? <div className="p-4"><ErrorBox error={errorMessage(q.error)} /></div> :
-          !q.data?.length ? <EmptyState title="Nenhuma venda no período" /> : (
+          !q.data?.length ? <EmptyState art="sales" title="Nenhuma venda no período" description="Quando alguém vender, aparece aqui na hora." /> : (
             <>
               {/* Lista compacta no celular */}
               <ul className="divide-y divide-slate-100 md:hidden">

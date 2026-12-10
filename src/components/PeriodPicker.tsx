@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { isoDate } from '@/lib/format'
-import { Input, Select } from './ui'
+import { Input } from './ui'
+import { cn } from '@/lib/utils'
 
 export type PeriodPreset = 'today' | '7d' | '30d' | 'month' | 'lastMonth' | 'year' | 'custom'
 
@@ -29,20 +30,34 @@ export function usePeriod(initial: PeriodPreset = 'month') {
   }
 }
 
+const presets: { value: PeriodPreset; label: string }[] = [
+  { value: 'today', label: 'Hoje' },
+  { value: '7d', label: '7 dias' },
+  { value: '30d', label: '30 dias' },
+  { value: 'month', label: 'Este mês' },
+  { value: 'lastMonth', label: 'Mês passado' },
+  { value: 'year', label: 'Ano' },
+  { value: 'custom', label: 'Datas' },
+]
+
 export function PeriodPicker({ preset, from, to, setPreset, setFrom, setTo }: ReturnType<typeof usePeriod>) {
   return (
-    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-      <Select className="col-span-2 sm:w-40" value={preset} onChange={(e) => setPreset(e.target.value as PeriodPreset)} aria-label="Período">
-        <option value="today">Hoje</option>
-        <option value="7d">Últimos 7 dias</option>
-        <option value="30d">Últimos 30 dias</option>
-        <option value="month">Este mês</option>
-        <option value="lastMonth">Mês passado</option>
-        <option value="year">Este ano</option>
-        <option value="custom">Personalizado</option>
-      </Select>
-      <Input type="date" className="sm:w-40" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="De" />
-      <Input type="date" className="sm:w-40" value={to} onChange={(e) => setTo(e.target.value)} aria-label="Até" />
+    <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:items-end">
+      <div role="radiogroup" aria-label="Período" className="flex gap-0.5 overflow-x-auto rounded-full border border-white/70 bg-surface p-1 shadow-card">
+        {presets.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={preset === o.value} onClick={() => setPreset(o.value)}
+            className={cn('whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors',
+              preset === o.value ? 'bg-white text-navy shadow-sm' : 'text-slate-500 hover:text-navy')}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+      {preset === 'custom' && (
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <Input type="date" className="h-10 sm:w-40" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="De" />
+          <Input type="date" className="h-10 sm:w-40" value={to} onChange={(e) => setTo(e.target.value)} aria-label="Até" />
+        </div>
+      )}
     </div>
   )
 }
