@@ -203,7 +203,7 @@ export function NewSalePage() {
               {payMode === 'parcial' && <Input className="mt-2" inputMode="decimal" placeholder="Valor recebido agora (R$)" value={partial} onChange={(e) => setPartial(e.target.value)} />}
               {payMode === 'pendente' && <p className="mt-2 text-xs text-amber-700">A venda ficará pendente e não conta como dinheiro recebido.</p>}
             </div>
-            <Field label="Cliente (opcional)"><Input value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="Nome do cliente" /></Field>
+            <Field label="Estabelecimento"><Input value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="Nome do estabelecimento" /></Field>
             <Field label="Observações (opcional)"><Textarea className="min-h-14" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
           </Card>
 
