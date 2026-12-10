@@ -11,6 +11,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <title>NFC Manager · STARTAP</title>
+    <script>
+      // Aplica o tema salvo (claro, escuro ou automático) antes de a página aparecer
+      try {
+        var t = localStorage.getItem('nfc-theme') || 'light';
+        var d = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', d);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
