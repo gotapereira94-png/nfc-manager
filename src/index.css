@@ -31,3 +31,59 @@ body {
   .fade-in { animation: fade-in .25s ease-out both; }
   @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 }
+
+/* ---------- Modo escuro ----------
+   Ativado pela classe "dark" no <html> (seletor no menu lateral).
+   Redefine as cores usadas pelas telas, sem precisar mudar cada componente. */
+html.dark {
+  color-scheme: dark;
+  --color-white: #141c30;
+  --color-slate-50: #19223a;
+  --color-slate-100: #202b47;
+  --color-slate-200: #2b3856;
+  --color-slate-300: #3b4a6b;
+  --color-slate-400: #7f8ca8;
+  --color-slate-500: #9ba7c0;
+  --color-slate-600: #b5bfd4;
+  --color-slate-700: #cfd6e4;
+  --color-slate-800: #e2e7f0;
+  --color-slate-900: #f1f4f9;
+  --color-navy: #eef2fa;
+  --color-brand-50: #172a52;
+  --color-brand-100: #1d3566;
+  --color-brand-200: #2a4d8f;
+  --color-rose-50: #3a1a23;
+  --color-rose-200: #6e2c39;
+  --color-rose-600: #ff7d8d;
+  --color-rose-700: #ff9aa7;
+  --color-rose-800: #ffb6bf;
+  --color-emerald-50: #11301f;
+  --color-emerald-600: #4ade80;
+  --color-emerald-700: #6ee7a0;
+  --color-amber-50: #36290c;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-sky-50: #0d2a3a;
+  --color-sky-700: #7dd3fc;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+}
+html.dark body {
+  background-color: #0b1120;
+  background-image: radial-gradient(1200px 500px at 100% -10%, rgb(26 110 232 / 0.12), transparent 60%);
+}
+html.dark ::selection { background: #1d3566; }
+/* Textos que precisam continuar brancos ou azuis legíveis */
+html.dark .text-white { color: #fff; }
+html.dark .border-white { border-color: #141c30; }
+html.dark .text-brand-700 { color: #8cb8ff; }
+html.dark .text-brand-600 { color: #6ea6ff; }
+html.dark .text-\[\#c98400\] { color: #f5b82e; }
+html.dark .bg-\[\#f4f6fb\], html.dark .bg-\[\#f4f7fd\] { background-color: #0f1729; }
+html.dark .bg-navy\/40 { background-color: rgb(0 0 0 / 0.6); }
+/* Logo com fundo claro para o texto azul-marinho continuar visível */
+html.dark img[src$="logo-startap.png"] { background: #fff; border-radius: 16px; padding: 8px 12px; }
+/* Gráficos */
+html.dark .recharts-cartesian-grid line { stroke: #2b3856; }
+html.dark .recharts-cartesian-axis-tick-value { fill: #9ba7c0; }
+html.dark .recharts-tooltip-cursor { fill: #202b47; stroke: #3b4a6b; }
+html.dark .recharts-legend-item-text span { color: #b5bfd4 !important; }
