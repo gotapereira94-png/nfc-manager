@@ -41,12 +41,11 @@ export function SellersPage() {
         {profiles.isLoading ? <FullPageSpinner /> : profiles.error ? <div className="p-4"><ErrorBox error={errorMessage(profiles.error)} /></div> :
           !profiles.data?.length ? <EmptyState title="Nenhum usuário" /> : (
             <Table>
-              <thead><tr><Th>Nome</Th><Th>E-mail</Th><Th>Telefone</Th><Th>Perfil</Th><Th>Status</Th><Th>Desde</Th><Th /></tr></thead>
+              <thead><tr><Th>Nome</Th><Th>Telefone</Th><Th>Perfil</Th><Th>Status</Th><Th>Desde</Th><Th /></tr></thead>
               <tbody>
                 {profiles.data.map((p) => (
                   <tr key={p.id}>
                     <Td className="font-medium">{p.full_name}{p.id === me?.id && <span className="ml-1 text-xs text-slate-400">(você)</span>}</Td>
-                    <Td className="text-slate-600">{p.email}</Td>
                     <Td className="text-slate-600">{p.phone || '—'}</Td>
                     <Td>{p.role === 'admin' ? <Badge tone="brand">Administrador</Badge> : <Badge>Vendedor</Badge>}</Td>
                     <Td>{p.active ? <Badge tone="green">Ativo</Badge> : <Badge tone="red">Inativo</Badge>}</Td>
