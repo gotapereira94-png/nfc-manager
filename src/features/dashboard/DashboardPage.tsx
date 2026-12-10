@@ -5,10 +5,10 @@ import { AlertTriangle, Banknote, Boxes, CalendarDays, CalendarRange, Clock, Han
 import { useAuth } from '@/auth/AuthProvider'
 import { rpc } from '@/lib/api'
 import type { DashboardSummary } from '@/lib/types'
-import { dateTime, int, isoDate, money } from '@/lib/format'
+import { int, isoDate, money } from '@/lib/format'
 import { errorMessage } from '@/lib/errors'
 import { HorizontalBars, MonthlyRevenueChart, ShareDonut } from '@/components/LazyCharts'
-import { Card, CardHeader, EmptyState, ErrorBox, FullPageSpinner, PageHeader, PaymentStatusBadge, SaleStatusBadge, StatCard, Table, Td, Th } from '@/components/ui'
+import { Card, CardHeader, EmptyState, ErrorBox, FullPageSpinner, PageHeader, StatCard, Table, Td, Th } from '@/components/ui'
 import { PeriodPicker, usePeriod } from '@/components/PeriodPicker'
 
 export function DashboardPage() {
@@ -57,11 +57,14 @@ export function DashboardPage() {
       cur.value += Math.max(Number(r.em_maos), 0)
       byPerson.set(r.seller_id, cur)
     }
+    // O estoque do escritório fica com o administrador logado (somado ao que já está com ele)
+    const mine = byPerson.get(profile?.id ?? '')?.value ?? 0
+    byPerson.delete(profile?.id ?? '')
     const people = [...byPerson.values()].sort((a, b) => b.value - a.value)
     const withPeople = people.reduce((t, p) => t + p.value, 0)
-    const office = Math.max(Number(q.data?.stock.units ?? 0) - withPeople, 0)
-    return [{ name: 'Escritório', value: office, color: '#94a3b8' }, ...people]
-  }, [stockShare.data, q.data])
+    const office = Math.max(Number(q.data?.stock.units ?? 0) - withPeople - mine, 0)
+    return [{ name: profile?.full_name || 'Escritório', value: office + mine, color: '#94a3b8' }, ...people]
+  }, [stockShare.data, q.data, profile])
 
   return (
     <>
@@ -111,7 +114,7 @@ export function DashboardPage() {
 
             <div className="grid gap-5 lg:grid-cols-2">
               <Card>
-                <CardHeader title="Onde está o estoque" subtitle="Escritório e cada pessoa, em % das unidades" action={<Link to="/estoque-vendedores" className="text-xs font-medium text-brand-700 hover:underline">Estoque por vendedor</Link>} />
+                <CardHeader title="Onde está o estoque" subtitle="Com cada pessoa, em % das unidades" action={<Link to="/estoque-vendedores" className="text-xs font-medium text-brand-700 hover:underline">Estoque por vendedor</Link>} />
                 <div className="p-4">
                   {stockShare.isLoading ? <FullPageSpinner /> : share.some((x) => x.value > 0) ? <ShareDonut data={share} /> : <EmptyState title="Sem estoque" />}
                 </div>
@@ -121,52 +124,6 @@ export function DashboardPage() {
                 <div className="p-4">
                   {d.top_sellers.length ? <HorizontalBars data={d.top_sellers.map((s) => ({ name: s.name, value: s.revenue }))} /> : <EmptyState title="Sem vendas no período" />}
                 </div>
-              </Card>
-            </div>
-
-            <div className="grid gap-5 lg:grid-cols-3">
-              <Card>
-                <CardHeader title="Produtos mais vendidos" subtitle="Unidades no período" />
-                {d.top_products.length ? (
-                  <ul className="divide-y divide-slate-100">
-                    {d.top_products.map((t, i) => (
-                      <li key={t.product_id} className="flex items-center gap-3 px-5 py-3 text-sm">
-                        <span className="flex size-6 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">{i + 1}</span>
-                        <div className="min-w-0 flex-1"><p className="truncate font-medium">{t.name}</p><p className="text-xs text-slate-500">{t.model}</p></div>
-                        <div className="text-right"><p className="tabular font-semibold">{int(t.units)} un.</p><p className="tabular text-xs text-slate-500">{money(t.revenue)}</p></div>
-                      </li>
-                    ))}
-                  </ul>
-                ) : <EmptyState title="Sem vendas no período" />}
-              </Card>
-              <Card>
-                <CardHeader title="Alertas de estoque baixo" action={<Link to="/estoque" className="text-xs font-medium text-brand-700 hover:underline">Estoque</Link>} />
-                {d.low_stock.length ? (
-                  <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
-                    {d.low_stock.map((s) => (
-                      <li key={s.id} className="flex items-center gap-3 px-5 py-3 text-sm">
-                        <AlertTriangle className={`size-4 shrink-0 ${s.stock_qty === 0 ? 'text-rose-600' : 'text-amber-500'}`} />
-                        <div className="min-w-0 flex-1"><p className="truncate font-medium">{s.name}</p><p className="text-xs text-slate-500">{s.model || s.sku}</p></div>
-                        <p className="tabular text-right"><span className="font-semibold">{s.stock_qty}</span><span className="text-xs text-slate-400"> / mín {s.min_stock}</span></p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : <EmptyState title="Nenhum alerta" description="Todos os modelos estão acima do estoque mínimo." />}
-              </Card>
-              <Card>
-                <CardHeader title="Vendas recentes" action={<Link to="/vendas" className="text-xs font-medium text-brand-700 hover:underline">Todas</Link>} />
-                {d.recent_sales.length ? (
-                  <ul className="divide-y divide-slate-100">
-                    {d.recent_sales.map((s) => (
-                      <li key={s.id}>
-                        <Link to={`/vendas/${s.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-slate-50">
-                          <div className="min-w-0"><p className="font-medium">#{s.sale_number} · {s.seller_name}</p><p className="text-xs text-slate-500">{dateTime(s.created_at)}</p></div>
-                          <div className="text-right"><p className="tabular font-semibold">{money(s.total)}</p>{s.status === 'cancelada' ? <SaleStatusBadge status={s.status} /> : <PaymentStatusBadge status={s.payment_status} />}</div>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : <EmptyState title="Nenhuma venda registrada ainda" />}
               </Card>
             </div>
           </div>
