@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { rpc } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
-import { dateOnly, dateTime, money, parseMoney, paymentMethodLabel, isoDate } from '@/lib/format'
+import { dateOnly, money, parseMoney, isoDate } from '@/lib/format'
 import { errorMessage } from '@/lib/errors'
 import { PeriodPicker, usePeriod } from '@/components/PeriodPicker'
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorBox, Field, FullPageSpinner, Input, Modal, PageHeader, Select, StatCard, Table, Td, Textarea, Th } from '@/components/ui'
@@ -83,35 +82,6 @@ export function FinancePage() {
                 </tbody>
               </Table>
             </Card>
-
-            <div className="grid gap-5 lg:grid-cols-2">
-              <Card>
-                <CardHeader title="Recebimentos por forma de pagamento" />
-                {q.data.by_method.length ? (
-                  <Table>
-                    <thead><tr><Th>Forma</Th><Th className="text-right">Lanç.</Th><Th className="text-right">Recebido</Th><Th className="text-right">Taxas</Th><Th className="text-right">Líquido</Th></tr></thead>
-                    <tbody>{q.data.by_method.map((m) => (
-                      <tr key={m.method}><Td>{paymentMethodLabel[m.method]}</Td><Td className="tabular text-right">{m.count}</Td><Td className="tabular text-right">{money(m.received)}</Td><Td className="tabular text-right">{money(m.fees)}</Td><Td className="tabular text-right font-medium">{money(m.net)}</Td></tr>
-                    ))}</tbody>
-                  </Table>
-                ) : <EmptyState title="Nenhum recebimento no período" />}
-              </Card>
-              <Card>
-                <CardHeader title="Contas a receber" subtitle="Vendas ativas pendentes ou parciais (todas as datas)" />
-                {q.data.receivables.length ? (
-                  <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
-                    {q.data.receivables.map((r) => (
-                      <li key={r.id}>
-                        <Link to={`/vendas/${r.id}`} className="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-slate-50">
-                          <div className="min-w-0"><p className="font-medium">#{r.sale_number} · {r.customer_name || 'Cliente não informado'}</p><p className="text-xs text-slate-500">{dateTime(r.created_at)} · {r.seller_name}</p></div>
-                          <div className="text-right"><p className="tabular font-semibold text-amber-600">{money(r.pending)}</p><p className="tabular text-xs text-slate-500">de {money(r.total)}</p></div>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : <EmptyState title="Nada a receber" />}
-              </Card>
-            </div>
 
             <Expenses from={period.from} to={period.to} byCategory={q.data.expenses_by_category} />
           </div>
