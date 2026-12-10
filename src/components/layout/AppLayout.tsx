@@ -1,8 +1,8 @@
-import { useState, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 import { NavLink, Outlet, useLocation, Link } from 'react-router'
 import {
   LayoutDashboard, ShoppingCart, Receipt, Package, Boxes, ClipboardList, Users, Settings, LogOut, Menu, X,
-  Wallet, FileBarChart, ShieldCheck, Trophy, Plus, UserCog,
+  Wallet, FileBarChart, ShieldCheck, Trophy, Plus, UserCog, Sun, Moon, Monitor,
 } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { cn } from '@/lib/utils'
@@ -96,6 +96,63 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
+type Theme = 'light' | 'dark' | 'system'
+const THEME_KEY = 'nfc-theme'
+
+function readTheme(): Theme {
+  try {
+    const t = localStorage.getItem(THEME_KEY)
+    return t === 'dark' || t === 'system' ? t : 'light'
+  } catch { return 'light' }
+}
+
+function applyTheme(t: Theme) {
+  const dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  document.documentElement.classList.toggle('dark', dark)
+}
+
+// Seletor de tema: Claro, Escuro ou Automático (segue o sistema). A escolha fica salva neste navegador.
+function ThemeToggle() {
+  const [theme, setTheme] = useState<Theme>(readTheme)
+
+  useEffect(() => {
+    applyTheme(theme)
+    try { localStorage.setItem(THEME_KEY, theme) } catch { /* navegador sem armazenamento */ }
+    if (theme !== 'system') return
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = () => applyTheme('system')
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [theme])
+
+  const options: { value: Theme; label: string; icon: ComponentType<{ className?: string }> }[] = [
+    { value: 'light', label: 'Claro', icon: Sun },
+    { value: 'dark', label: 'Escuro', icon: Moon },
+    { value: 'system', label: 'Auto', icon: Monitor },
+  ]
+
+  return (
+    <div role="radiogroup" aria-label="Tema" className="mb-3 grid grid-cols-3 gap-1 rounded-xl border border-slate-200/70 bg-slate-50/80 p-1">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={theme === o.value}
+          onClick={() => setTheme(o.value)}
+          title={o.value === 'system' ? 'Automático (segue o sistema)' : o.label}
+          className={cn(
+            'flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors',
+            theme === o.value ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-500 hover:text-slate-700',
+          )}
+        >
+          <o.icon className="size-3.5" /> {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function UserBox() {
   const { profile, signOut } = useAuth()
   return (
@@ -127,6 +184,7 @@ export function AppLayout() {
         <div className="flex flex-1 flex-col overflow-hidden px-4 pb-4 pt-6">
           <Brand />
           <div className="mt-6 flex-1 overflow-y-auto pr-1"><NavList /></div>
+          <ThemeToggle />
           <UserBox />
         </div>
       </aside>
@@ -152,6 +210,7 @@ export function AppLayout() {
                 <button onClick={() => setOpen(false)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100" aria-label="Fechar menu"><X className="size-5" /></button>
               </div>
               <div className="mt-6 flex-1 overflow-y-auto"><NavList onNavigate={() => setOpen(false)} /></div>
+              <ThemeToggle />
               <UserBox />
             </div>
           </div>
