@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentType } from 'react'
 import { NavLink, Outlet, useLocation, Link } from 'react-router'
 import {
   LayoutDashboard, ShoppingCart, Receipt, Package, Boxes, ClipboardList, Users, Settings, LogOut, Menu, X,
-  Wallet, FileBarChart, ShieldCheck, Trophy, Plus, UserCog, Sun, Moon, Monitor,
+  Wallet, FileBarChart, ShieldCheck, Trophy, Plus, UserCog, Sun, Moon, Monitor, PackageCheck,
 } from 'lucide-react'
 import { useAuth } from '@/auth/AuthProvider'
 import { cn } from '@/lib/utils'
@@ -23,6 +23,7 @@ const adminNav: { section: string; items: NavItem[] }[] = [
   { section: 'Estoque', items: [
     { to: '/produtos', label: 'Produtos', icon: Package },
     { to: '/estoque', label: 'Estoque', icon: Boxes },
+    { to: '/estoque-vendedores', label: 'Estoque por vendedor', icon: PackageCheck },
     { to: '/inventario', label: 'Inventário', icon: ClipboardList },
   ] },
   { section: 'Gestão', items: [
@@ -39,6 +40,7 @@ const sellerNav: { section: string; items: NavItem[] }[] = [
     { to: '/', label: 'Meu desempenho', icon: LayoutDashboard, end: true },
     { to: '/vendas/nova', label: 'Nova venda', icon: ShoppingCart },
     { to: '/vendas', label: 'Minhas vendas', icon: Receipt, end: true },
+    { to: '/estoque-vendedores', label: 'Meu estoque', icon: PackageCheck },
     { to: '/estoque', label: 'Estoque disponível', icon: Boxes },
     { to: '/conta', label: 'Minha conta', icon: UserCog },
   ] },
