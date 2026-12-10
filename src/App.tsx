@@ -20,6 +20,7 @@ const RankingPage = lazy(() => import('@/features/performance/RankingPage').then
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const FinancePage = lazy(() => import('@/features/finance/FinancePage').then((m) => ({ default: m.FinancePage })))
 const ReportsPage = lazy(() => import('@/features/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })))
+const SellerStockPage = lazy(() => import('@/features/sellers/SellerStockPage').then((m) => ({ default: m.SellerStockPage })))
 const AuditPage = lazy(() => import('@/features/audit/AuditPage').then((m) => ({ default: m.AuditPage })))
 
 function Home() {
@@ -41,6 +42,7 @@ export function App() {
             <Route path="vendas/:id" element={<SaleDetailPage />} />
             <Route path="estoque" element={<StockPage />} />
             <Route path="conta" element={<AccountPage />} />
+            <Route path="estoque-vendedores" element={<SellerStockPage />} />
             <Route element={<RequireAdmin />}>
               <Route path="produtos" element={<ProductsPage />} />
               <Route path="inventario" element={<InventoryPage />} />
