@@ -3,7 +3,10 @@ import { isoDate } from '@/lib/format'
 import { Input } from './ui'
 import { cn } from '@/lib/utils'
 
-export type PeriodPreset = 'today' | '7d' | '30d' | 'month' | 'lastMonth' | 'year' | 'custom'
+// Início de "Tudo": antes da primeira venda do sistema.
+export const ALL_FROM = '2026-01-01'
+
+export type PeriodPreset = 'today' | '7d' | '30d' | 'month' | 'lastMonth' | 'year' | 'all' | 'custom'
 
 function range(preset: PeriodPreset): { from: string; to: string } {
   const now = new Date()
@@ -14,12 +17,15 @@ function range(preset: PeriodPreset): { from: string; to: string } {
     case '7d': return { from: daysAgo(6), to: today }
     case '30d': return { from: daysAgo(29), to: today }
     case 'lastMonth': return { from: isoDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)), to: isoDate(new Date(now.getFullYear(), now.getMonth(), 0)) }
+    case 'all': return { from: ALL_FROM, to: today }
     case 'year': return { from: isoDate(new Date(now.getFullYear(), 0, 1)), to: today }
     default: return { from: isoDate(new Date(now.getFullYear(), now.getMonth(), 1)), to: today }
   }
 }
 
-export function usePeriod(initial: PeriodPreset = 'month') {
+// Todas as telas abrem em "Tudo", para nenhuma venda sumir da vista.
+export function usePeriod(_initial?: PeriodPreset) {
+  const initial: PeriodPreset = 'all'
   const [preset, setPresetState] = useState<PeriodPreset>(initial)
   const [{ from, to }, setRange] = useState(range(initial))
   return {
@@ -37,6 +43,7 @@ const presets: { value: PeriodPreset; label: string }[] = [
   { value: 'month', label: 'Este mês' },
   { value: 'lastMonth', label: 'Mês passado' },
   { value: 'year', label: 'Ano' },
+  { value: 'all', label: 'Tudo' },
   { value: 'custom', label: 'Datas' },
 ]
 
