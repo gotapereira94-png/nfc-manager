@@ -97,13 +97,14 @@ export function SaleDetailPage() {
           <Row label="Subtotal">{money(sale.subtotal)}</Row>
           <Row label="Descontos">− {money(sale.discount_total)}</Row>
           <Row label={<strong>Total</strong>}><strong className="text-base">{money(sale.total)}</strong></Row>
+          {Number(sale.commission_amount) > 0 && <Row label={`Comissão (${String(Number(sale.commission_pct)).replace('.', ',')}%)`}>{money(sale.commission_amount)}</Row>}
           <Row label="Recebido">{money(received)}</Row>
           {sale.status === 'ativa' && <Row label="Pendente"><span className={pending > 0 ? 'font-semibold text-amber-600' : ''}>{money(pending)}</span></Row>}
           {isAdmin && sale.status === 'ativa' && <>
             <hr className="border-slate-100" />
             <Row label="Custo dos produtos">{money(cogs)}</Row>
             <Row label="Taxas">{money(fees)}</Row>
-            <Row label="Lucro bruto">{money(Number(sale.total) - cogs)} <span className="text-xs text-slate-400">({Number(sale.total) > 0 ? pct((Number(sale.total) - cogs) / Number(sale.total)) : '—'})</span></Row>
+            <Row label="Lucro bruto">{money(Number(sale.total) - cogs - Number(sale.commission_amount ?? 0))} <span className="text-xs text-slate-400">({Number(sale.total) > 0 ? pct((Number(sale.total) - cogs - Number(sale.commission_amount ?? 0)) / Number(sale.total)) : '—'})</span></Row>
           </>}
           {sale.notes && <><hr className="border-slate-100" /><p className="text-slate-600"><span className="text-slate-400">Obs.:</span> {sale.notes}</p></>}
         </Card>
