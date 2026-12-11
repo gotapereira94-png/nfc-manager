@@ -20,7 +20,7 @@ export function SalesListPage() {
   const [to, setTo] = useState(isoDate(today))
   const [seller, setSeller] = useState('')
   const [payStatus, setPayStatus] = useState('')
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState('ativa')
   const [channel, setChannel] = useState('')
 
   const q = useQuery({
