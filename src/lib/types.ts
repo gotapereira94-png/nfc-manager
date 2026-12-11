@@ -55,6 +55,8 @@ export interface Sale {
   subtotal: number
   discount_total: number
   total: number
+  commission_pct: number
+  commission_amount: number
   notes: string | null
   created_at: string
   cancel_reason: string | null
@@ -110,6 +112,7 @@ export interface PeriodFinancials {
   revenue: number
   gross_sales: number
   discounts: number
+  commissions?: number
   avg_ticket: number
   received: number
   pending_of_period_sales: number
