@@ -29,6 +29,7 @@ Para ter acesso: peça ao dono para te convidar no **GitHub** (Settings → Coll
 | `0007_seller_stock.sql` | Estoque por vendedor: entregas e devoluções; saldo em mãos = entregue − devolvido − vendido |
 | `0008_payment_methods_pix_dinheiro.sql` | Formas de pagamento aceitas: somente Pix e Dinheiro (bloqueado no banco) |
 | `0009_seller_stock_admins.sql` | Administradores também podem ter estoque próprio |
+| `0010_sale_commission.sql` | Comissão por venda (%): guarda percentual e valor; entra no lucro bruto como custo |
 
 Ao criar uma migração nova: numere em sequência (`0010_...`), rode no **SQL Editor** do Supabase e envie o arquivo para o repositório.
 
