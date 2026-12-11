@@ -66,6 +66,6 @@ export async function photoUrl(path: string | null): Promise<string | null> {
 
 /** Colunas de vendas liberadas para leitura direta (custos ficam no servidor) */
 export const SALE_COLUMNS =
-  'id, sale_number, seller_id, customer_name, channel, payment_method, payment_status, status, subtotal, discount_total, total, notes, created_at, cancel_reason, cancelled_at, cancelled_by, seller:profiles!sales_seller_id_fkey(full_name)'
+  'id, sale_number, seller_id, customer_name, channel, payment_method, payment_status, status, subtotal, discount_total, total, commission_pct, commission_amount, notes, created_at, cancel_reason, cancelled_at, cancelled_by, seller:profiles!sales_seller_id_fkey(full_name)'
 export const SALE_ITEM_COLUMNS =
   'id, sale_id, product_id, product_name, product_model, product_sku, quantity, unit_price, discount, line_total'
