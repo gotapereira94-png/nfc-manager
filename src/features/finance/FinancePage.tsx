@@ -15,7 +15,7 @@ interface FinanceSummary {
   pending_total: number
   by_method: { method: string; received: number; fees: number; net: number; count: number }[]
   expenses_by_category: { category: string; amount: number }[]
-  monthly: { month: string; revenue: number; cogs: number; gross_profit: number; received: number; fees: number; expenses: number; net_profit: number }[]
+  monthly: { month: string; revenue: number; cogs: number; commissions?: number; gross_profit: number; received: number; fees: number; expenses: number; net_profit: number }[]
   receivables: { id: string; sale_number: number; created_at: string; customer_name: string | null; seller_name: string; total: number; pending: number }[]
 }
 interface Expense { id: string; description: string; amount: number; expense_date: string; notes: string | null; voided_at: string | null; void_reason: string | null; category_id: string | null; expense_categories: { name: string } | null }
@@ -55,8 +55,8 @@ export function FinancePage() {
             <div>
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Resultado</h2>
               <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <StatCard label="Custo dos produtos vendidos" value={money(p.cogs)} />
-                <StatCard label="Lucro bruto" value={money(p.gross_profit)} hint="Faturamento − CPV" tone="positive" />
+                <StatCard label="Custo dos produtos vendidos" value={money(p.cogs)} hint={`Comissões: ${money(p.commissions ?? 0)}`} />
+                <StatCard label="Lucro bruto" value={money(p.gross_profit)} hint="Faturamento − CPV − comissões" tone="positive" />
                 <StatCard label="Despesas operacionais" value={money(p.expenses)} />
                 <StatCard label="Lucro líquido estimado" value={money(p.net_profit)} hint="Lucro bruto − taxas − despesas" tone={p.net_profit < 0 ? 'negative' : 'positive'} />
               </section>
@@ -65,13 +65,14 @@ export function FinancePage() {
             <Card>
               <CardHeader title="Demonstrativo mensal" subtitle="Faturamento e CPV pela data da venda; recebimentos e taxas pela data do pagamento" />
               <Table>
-                <thead><tr><Th>Mês</Th><Th className="text-right">Faturamento</Th><Th className="text-right">CPV</Th><Th className="text-right">Lucro bruto</Th><Th className="text-right">Recebido</Th><Th className="text-right">Taxas</Th><Th className="text-right">Despesas</Th><Th className="text-right">Lucro líquido</Th></tr></thead>
+                <thead><tr><Th>Mês</Th><Th className="text-right">Faturamento</Th><Th className="text-right">CPV</Th><Th className="text-right">Comissões</Th><Th className="text-right">Lucro bruto</Th><Th className="text-right">Recebido</Th><Th className="text-right">Taxas</Th><Th className="text-right">Despesas</Th><Th className="text-right">Lucro líquido</Th></tr></thead>
                 <tbody>
                   {q.data.monthly.map((m) => (
                     <tr key={m.month}>
                       <Td className="font-medium">{m.month.split('-').reverse().join('/')}</Td>
                       <Td className="tabular text-right">{money(m.revenue)}</Td>
                       <Td className="tabular text-right">{money(m.cogs)}</Td>
+                      <Td className="tabular text-right">{money(m.commissions ?? 0)}</Td>
                       <Td className="tabular text-right">{money(m.gross_profit)}</Td>
                       <Td className="tabular text-right">{money(m.received)}</Td>
                       <Td className="tabular text-right">{money(m.fees)}</Td>
