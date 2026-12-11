@@ -28,6 +28,7 @@ export function NewSalePage() {
   const [partial, setPartial] = useState('')
   const [customer, setCustomer] = useState('')
   const [notes, setNotes] = useState('')
+  const [commission, setCommission] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<{ id: string; number: number; total: number } | null>(null)
@@ -44,6 +45,8 @@ export function NewSalePage() {
   const subtotal = lines.reduce((s, l) => s + l.gross, 0)
   const discountTotal = lines.reduce((s, l) => s + (Number.isFinite(l.discountValue) ? l.discountValue : 0), 0)
   const total = subtotal - discountTotal
+  const commissionPct = commission.trim() ? parseMoney(commission) : 0
+  const commissionValue = Number.isFinite(commissionPct) ? Math.round(total * commissionPct) / 100 : 0
 
   function add(p: Product) {
     setCart((c) => {
@@ -56,7 +59,7 @@ export function NewSalePage() {
   const remove = (id: string) => setCart((c) => c.filter((l) => l.product.id !== id))
 
   function reset() {
-    setCart([]); setCustomer(''); setNotes(''); setPartial(''); setPayMode('total'); setError(''); setDone(null)
+    setCart([]); setCustomer(''); setNotes(''); setCommission(''); setPartial(''); setPayMode('total'); setError(''); setDone(null)
   }
 
   async function submit() {
@@ -68,6 +71,7 @@ export function NewSalePage() {
       if (l.discountValue > l.gross) return setError(`Desconto maior que o valor do item ${l.product.name}.`)
       if (l.quantity > l.product.stock_qty) return setError(`Estoque insuficiente para ${l.product.name}.`)
     }
+    if (!Number.isFinite(commissionPct) || commissionPct < 0 || commissionPct > 100) return setError('Comissão inválida: informe um percentual entre 0 e 100.')
     const paid = payMode === 'total' ? total : payMode === 'parcial' ? parseMoney(partial) : 0
     if (!Number.isFinite(paid) || paid < 0 || paid > total + 0.001) return setError('Valor recebido inválido.')
     if (payMode === 'parcial' && (paid <= 0 || paid >= total)) return setError('No pagamento parcial, informe um valor maior que zero e menor que o total.')
@@ -81,6 +85,7 @@ export function NewSalePage() {
         })),
         p_channel: channel, p_payment_method: method, p_amount_paid: Math.round(paid * 100) / 100,
         p_customer_name: customer || null, p_notes: notes || null,
+        p_commission_pct: Math.round(commissionPct * 100) / 100,
       })
       const { data } = await supabase.from('sales').select('sale_number, total').eq('id', id).single()
       setDone({ id, number: data?.sale_number ?? 0, total: Number(data?.total ?? total) })
@@ -205,6 +210,17 @@ export function NewSalePage() {
               {payMode === 'pendente' && <p className="mt-2 text-xs text-amber-700">A venda ficará pendente e não conta como dinheiro recebido.</p>}
             </div>
             <Field label="Estabelecimento"><Input value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="Nome do estabelecimento" /></Field>
+            <div>
+              <p className="mb-1.5 text-xs font-medium text-slate-500">Comissão (opcional)</p>
+              <div className="flex items-center gap-2">
+                <div className="relative w-28">
+                  <Input inputMode="decimal" className="pr-7" placeholder="0" value={commission} onChange={(e) => setCommission(e.target.value)} aria-label="Comissão em porcentagem" />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">%</span>
+                </div>
+                {commissionValue > 0 && <p className="text-xs text-slate-500">= {money(commissionValue)} sobre o total</p>}
+              </div>
+              <p className="mt-1 text-xs text-slate-400">Custo da venda; não altera o valor cobrado do cliente.</p>
+            </div>
             <Field label="Observações (opcional)"><Textarea className="min-h-14" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
           </Card>
 
@@ -214,6 +230,7 @@ export function NewSalePage() {
               <div className="flex justify-between text-slate-500"><span>Subtotal</span><span className="tabular">{money(subtotal)}</span></div>
               {discountTotal > 0 && <div className="flex justify-between text-slate-500"><span>Descontos</span><span className="tabular">− {money(discountTotal)}</span></div>}
               <div className="flex justify-between text-lg font-semibold"><span>Total</span><span className="tabular">{money(total)}</span></div>
+              {commissionValue > 0 && <div className="flex justify-between text-xs text-slate-500"><span>Comissão ({commission.trim()}%)</span><span className="tabular">{money(commissionValue)}</span></div>}
             </div>
             <Button size="lg" className="w-full" loading={busy} disabled={!cart.length} onClick={submit}>
               <ShoppingCart className="size-5" /> Confirmar venda
