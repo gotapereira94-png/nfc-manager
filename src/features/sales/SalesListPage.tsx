@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ALL_FROM } from '@/components/PeriodPicker'
 import { Link, useNavigate } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Download, Plus } from 'lucide-react'
@@ -16,7 +17,7 @@ export function SalesListPage() {
   const navigate = useNavigate()
   const profiles = useProfiles(isAdmin)
   const today = new Date()
-  const [from, setFrom] = useState(isoDate(new Date(today.getFullYear(), today.getMonth(), 1)))
+  const [from, setFrom] = useState(ALL_FROM)
   const [to, setTo] = useState(isoDate(today))
   const [seller, setSeller] = useState('')
   const [payStatus, setPayStatus] = useState('')
