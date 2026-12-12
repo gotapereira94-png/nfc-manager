@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownToLine, ArrowUpFromLine, Boxes, PackageCheck, Users } from 'lucide-react'
+import { ArrowLeftRight, Boxes, PackageCheck, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/AuthProvider'
 import { rpc, useProducts, useProfiles } from '@/lib/api'
@@ -68,7 +68,7 @@ function AdminSellerStock() {
       return data as SellerMovement[]
     },
   })
-  const [action, setAction] = useState<{ sellerId: string; kind: 'entrega' | 'devolucao' } | null>(null)
+  const [action, setAction] = useState<{ sellerId: string } | null>(null)
 
   const bySeller = useMemo(() => {
     const m = new Map<string, { name: string; rows: BalanceRow[] }>()
@@ -90,11 +90,9 @@ function AdminSellerStock() {
   return (
     <>
       <PageHeader title="Estoque por vendedor" subtitle="Registre o que cada vendedor leva e acompanhe quanto ainda está com cada um. As vendas descontam automaticamente." />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <StatCard label="Estoque total da empresa" value={`${int(totalStock)} un.`} accent="navy" icon={<Boxes className="size-4" />} />
         <StatCard label="Com vendedores" value={`${int(withSellers)} un.`} accent="blue" icon={<Users className="size-4" />} />
-        <StatCard label="No escritório" value={`${int(Math.max(totalStock - withSellers, 0))} un.`} accent="green" icon={<PackageCheck className="size-4" />}
-          hint="Disponível para entregar" />
       </div>
 
       {bySeller.length === 0 ? (
@@ -110,10 +108,7 @@ function AdminSellerStock() {
                   title={s.name || 'Vendedor'}
                   subtitle={`${int(inHand)} un. em mãos · ${int(sold)} vendidas`}
                   action={
-                    <div className="flex gap-2">
-                      <Button size="sm" onClick={() => setAction({ sellerId, kind: 'entrega' })}><ArrowUpFromLine className="size-4" /> Entregar</Button>
-                      <Button size="sm" variant="outline" onClick={() => setAction({ sellerId, kind: 'devolucao' })}><ArrowDownToLine className="size-4" /> Devolução</Button>
-                    </div>
+                    <Button size="sm" variant="outline" onClick={() => setAction({ sellerId })}><ArrowLeftRight className="size-4" /> Transferir</Button>
                   }
                 />
                 <BalanceTable rows={s.rows} />
@@ -124,14 +119,14 @@ function AdminSellerStock() {
       )}
 
       <Card className="mt-6">
-        <CardHeader title="Últimas entregas e devoluções" />
+        <CardHeader title="Últimas movimentações entre vendedores" />
         {moves.isLoading ? <FullPageSpinner /> : (moves.data ?? []).length === 0 ? <EmptyState title="Nenhuma movimentação ainda" /> : (
           <ul className="divide-y divide-slate-100">
             {(moves.data ?? []).map((m) => (
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm">
                 <div className="min-w-0">
                   <p className="font-medium text-navy">
-                    {m.kind === 'entrega' ? 'Entrega para' : 'Devolução de'} {names.get(m.seller_id) ?? 'vendedor'}
+                    {m.kind === 'entrega' ? 'Entrou para' : 'Saiu de'} {names.get(m.seller_id) ?? 'vendedor'}
                   </p>
                   <p className="text-xs text-slate-500">{prodNames.get(m.product_id) ?? 'Produto'}{m.note ? ` · ${m.note}` : ''} · {dateTime(m.created_at)}</p>
                 </div>
@@ -143,16 +138,10 @@ function AdminSellerStock() {
       </Card>
 
       {action && (
-        <SellerMoveModal
-          sellerId={action.sellerId}
-          sellerName={names.get(action.sellerId) ?? ''}
-          kind={action.kind}
+        <TransferModal
+          fromId={action.sellerId}
+          sellers={bySeller.map(([id, v]) => ({ id, name: v.name }))}
           rows={q.data?.filter((r) => r.seller_id === action.sellerId) ?? []}
-          officeFree={(productId) => {
-            const stock = products.data?.find((p) => p.id === productId)?.stock_qty ?? 0
-            const out = (q.data ?? []).filter((r) => r.product_id === productId).reduce((t, r) => t + Math.max(r.em_maos, 0), 0)
-            return Math.max(stock - out, 0)
-          }}
           onClose={() => setAction(null)}
         />
       )}
@@ -186,44 +175,49 @@ function BalanceTable({ rows }: { rows: BalanceRow[] }) {
   )
 }
 
-function SellerMoveModal({ sellerId, sellerName, kind, rows, officeFree, onClose }: {
-  sellerId: string; sellerName: string; kind: 'entrega' | 'devolucao'; rows: BalanceRow[]
-  officeFree: (productId: string) => number; onClose: () => void
+// Não existe escritório: as unidades passam direto de um vendedor para outro
+function TransferModal({ fromId, sellers, rows, onClose }: {
+  fromId: string; sellers: { id: string; name: string }[]; rows: BalanceRow[]; onClose: () => void
 }) {
   const qc = useQueryClient()
-  const options = kind === 'devolucao' ? rows.filter((r) => r.em_maos > 0) : rows
+  const options = rows.filter((r) => r.em_maos > 0)
+  const others = sellers.filter((v) => v.id !== fromId)
+  const fromName = sellers.find((v) => v.id === fromId)?.name || 'Vendedor'
   const [productId, setProductId] = useState(options[0]?.product_id ?? '')
+  const [toId, setToId] = useState('')
   const [qty, setQty] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const row = rows.find((r) => r.product_id === productId)
-  const limit = kind === 'entrega' ? officeFree(productId) : Math.max(row?.em_maos ?? 0, 0)
+  const limit = Math.max(rows.find((r) => r.product_id === productId)?.em_maos ?? 0, 0)
   const n = Number(qty)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
     if (!productId) return setError('Escolha o produto.')
+    if (!toId) return setError('Escolha para quem vai.')
     if (!Number.isInteger(n) || n <= 0) return setError('Quantidade inválida.')
-    if (n > limit) return setError(kind === 'entrega' ? `Só há ${limit} un. livres no escritório.` : `${sellerName || 'O vendedor'} tem apenas ${limit} un. em mãos.`)
+    if (n > limit) return setError(`${fromName} tem apenas ${limit} un. em mãos.`)
     setBusy(true)
     try {
-      await rpc('seller_stock_register', { p_seller_id: sellerId, p_product_id: productId, p_kind: kind, p_quantity: n, p_note: note || null })
-      toast.success(kind === 'entrega' ? 'Entrega registrada' : 'Devolução registrada')
+      const toName = sellers.find((v) => v.id === toId)?.name ?? ''
+      const text = `Transferência ${fromName} → ${toName}${note.trim() ? ` · ${note.trim()}` : ''}`
+      await rpc('seller_stock_register', { p_seller_id: fromId, p_product_id: productId, p_kind: 'devolucao', p_quantity: n, p_note: text })
+      await rpc('seller_stock_register', { p_seller_id: toId, p_product_id: productId, p_kind: 'entrega', p_quantity: n, p_note: text })
+      toast.success('Transferência registrada')
       await Promise.all(['seller_stock', 'seller_stock_movements'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
       onClose()
     } catch (err) { setError(errorMessage(err)) } finally { setBusy(false) }
   }
 
   return (
-    <Modal open onOpenChange={(o) => !o && onClose()}
-      title={kind === 'entrega' ? `Entregar para ${sellerName}` : `Devolução de ${sellerName}`}
-      description={kind === 'entrega' ? 'Unidades que saem do escritório e ficam com o vendedor.' : 'Unidades que o vendedor devolveu ao escritório.'}>
+    <Modal open onOpenChange={(o) => !o && onClose()} title={`Transferir de ${fromName}`}
+      description="Unidades que passam deste vendedor para outro. Para entrada de mercadoria nova, use Estoque → Entrada.">
       {options.length === 0 ? (
         <div className="space-y-4">
-          <EmptyState title="Nada para devolver" description="Este vendedor não tem unidades em mãos." />
+          <EmptyState title="Nada para transferir" description="Este vendedor não tem unidades em mãos." />
           <div className="flex justify-end"><Button variant="outline" onClick={onClose}>Fechar</Button></div>
         </div>
       ) : (
@@ -234,13 +228,19 @@ function SellerMoveModal({ sellerId, sellerName, kind, rows, officeFree, onClose
               {options.map((r) => <option key={r.product_id} value={r.product_id}>{productLabel(r)}</option>)}
             </Select>
           </Field>
-          <Field label="Quantidade" hint={kind === 'entrega' ? `${limit} un. livres no escritório` : `${limit} un. com o vendedor`}>
+          <Field label="Para">
+            <Select value={toId} onChange={(e) => setToId(e.target.value)} required>
+              <option value="">Escolha o vendedor</option>
+              {others.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </Select>
+          </Field>
+          <Field label="Quantidade" hint={`${limit} un. com ${fromName}`}>
             <Input type="number" inputMode="numeric" min={1} max={limit} required value={qty} onChange={(e) => setQty(e.target.value)} autoFocus />
           </Field>
-          <Field label="Observação (opcional)"><Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex.: kit para a feira de sábado" /></Field>
+          <Field label="Observação (opcional)"><Textarea value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" loading={busy} disabled={limit === 0}>Registrar</Button>
+            <Button type="submit" loading={busy} disabled={limit === 0}>Transferir</Button>
           </div>
         </form>
       )}
